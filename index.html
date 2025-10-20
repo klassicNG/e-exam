@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nigerian Ministry of Education Promotion E-Exam</title>
+    <!-- Load Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Custom styles for professional aesthetic and responsiveness */
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f7f9fb;
+      }
+      .container-shadow {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+      .option-button {
+        transition: all 0.2s;
+        text-align: left;
+      }
+      .option-button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+      .correct-answer {
+        background-color: #10b981 !important; /* Tailwind green-500 */
+        color: white !important;
+        border-color: #059669 !important;
+        font-weight: 700;
+      }
+      .wrong-answer {
+        background-color: #ef4444 !important; /* Tailwind red-500 */
+        color: white !important;
+        border-color: #dc2626 !important;
+        font-weight: 700;
+      }
+      .disabled-feedback {
+        cursor: not-allowed;
+        opacity: 0.7;
+      }
+      /* Mobile adjustments */
+      @media (max-width: 640px) {
+        .quiz-container {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col items-center p-4 sm:p-8">
+    <!-- Main Application Container -->
+    <div id="app" class="w-full max-w-4xl bg-white rounded-xl container-shadow">
+      <!-- Header: Timer and Scoreboard -->
+      <header
+        class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-xl"
+      >
+        <h1 class="text-2xl font-bold text-gray-800">
+          Promotion Exam Practice
+        </h1>
+        <div class="flex space-x-6 items-center">
+          <div class="text-lg font-semibold flex items-center">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6 text-indigo-600 mr-2"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span id="timer" class="text-indigo-600">90:00</span>
+          </div>
+          <div class="text-lg font-semibold flex items-center">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6 text-green-600 mr-2"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            Score: <span id="score" class="text-green-600 ml-1">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Quiz Content Area -->
+      <div id="quiz-area" class="p-6 sm:p-8">
+        <!-- Initial/Result Screen -->
+        <div id="initial-screen" class="text-center p-10 space-y-6">
+          <h2 class="text-3xl font-bold text-gray-700">
+            Welcome to the E-Exam Practice Session
+          </h2>
+          <p id="result-message" class="text-xl text-gray-600"></p>
+          <p class="text-gray-500">
+            You will be tested on 150 unique questions (50 per section) from the
+            Promotion Syllabus (PSR, FR, GK).
+          </p>
+          <button
+            onclick="startExamSession()"
+            id="start-button"
+            class="px-8 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition duration-300 transform hover:scale-105"
+          >
+            Start 90-Minute Exam
+          </button>
+        </div>
+
+        <!-- Question Display Area -->
+        <div id="question-display" class="hidden">
+          <div
+            class="mb-4 text-sm font-medium text-indigo-500 uppercase tracking-wider"
+          >
+            <span id="current-section"></span>
+          </div>
+          <div class="mb-6 text-xl font-semibold text-gray-800">
+            <span id="question-number" class="mr-2 text-indigo-600">Q1.</span>
+            <span id="question-text">Question content will appear here...</span>
+          </div>
+
+          <!-- Answer Options -->
+          <div id="options-container" class="space-y-4">
+            <!-- Options buttons will be injected here -->
+          </div>
+
+          <!-- Navigation and Feedback -->
+          <div
+            id="feedback-container"
+            class="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center"
+          >
+            <p id="instant-feedback" class="text-base font-semibold"></p>
+            <button
+              onclick="nextQuestion()"
+              id="next-button"
+              class="px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg disabled-feedback"
+              disabled
+            >
+              Next Question &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+      // --- 1. Question Database (Simulated for Nigerian Promotion Exam - 150 Unique Questions) ---
+
+      // Core set of 50 unique questions for Public Service Rules (PSR)
+      const PSR_CORE = [
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the compulsory retirement age for an officer in the Federal Public Service of Nigeria?",
+          options: [
+            "60 years or 35 years of service",
+            "65 years or 40 years of service",
+            "70 years or 35 years of service",
+            "60 years or 40 years of service",
+          ],
+          answer: "60 years or 35 years of service",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "According to the PSR, what is the pass mark required for an officer to be considered for promotion evaluation?",
+          options: ["50%", "60%", "65%", "70%"],
+          answer: "60%",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which document contains the detailed qualification requirements and prerequisites for advancement within various cadres in the Public Service?",
+          options: [
+            "Financial Regulations (FR)",
+            "The Nigerian Constitution",
+            "Scheme of Service",
+            "Civil Service Handbook",
+          ],
+          answer: "Scheme of Service",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which of the following acts constitutes 'Serious Misconduct' under the Public Service Rules?",
+          options: [
+            "Late coming to work",
+            "Improper dressing",
+            "Refusal to proceed on transfer or posting",
+            "Loitering during office hours",
+          ],
+          answer: "Refusal to proceed on transfer or posting",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the maximum period of Maternity Leave granted to a pregnant female officer?",
+          options: [
+            "12 weeks with full pay",
+            "16 weeks with full pay",
+            "20 weeks with half pay",
+            "18 weeks with full pay",
+          ],
+          answer: "16 weeks with full pay",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the prescribed disciplinary action for an officer who fails the compulsory confirmation/promotion examinations after three consecutive attempts?",
+          options: [
+            "Demotion to a lower grade level",
+            "Three months suspension without pay",
+            "Required to resign or withdraw from the service",
+            "Withholding of annual increment",
+          ],
+          answer: "Required to resign or withdraw from the service",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The Annual Performance Evaluation Report (APER) is primarily used for what purpose?",
+          options: [
+            "Determining leave entitlements",
+            "Assessing transfer requests",
+            "Documenting staff discipline",
+            "Evaluating performance for promotion",
+          ],
+          answer: "Evaluating performance for promotion",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the maximum number of working days allowed for 'Casual Leave' in a calendar year, according to PSR?",
+          options: [
+            "5 working days",
+            "10 working days",
+            "15 working days",
+            "20 working days",
+          ],
+          answer: "10 working days",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Under which rule of the PSR are 'Official Secrets' primarily defined and protected?",
+          options: ["Rule 020501", "Rule 030401", "Rule 040105", "Rule 010101"],
+          answer: "Rule 030401",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "When is a Public Officer typically required to declare their assets to the Code of Conduct Bureau?",
+          options: [
+            "On retirement only",
+            "Annually",
+            "On first appointment and every four years thereafter",
+            "Only when promoted to Director level",
+          ],
+          answer: "On first appointment and every four years thereafter",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which authority is responsible for the overall management and administration of the Federal Civil Service?",
+          options: [
+            "National Assembly",
+            "Office of the Accountant General",
+            "Office of the Head of the Civil Service of the Federation (OHCSF)",
+            "Federal Civil Service Commission (FCSC)",
+          ],
+          answer:
+            "Office of the Head of the Civil Service of the Federation (OHCSF)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the maximum number of days a newly appointed officer is placed on probation?",
+          options: [
+            "6 months",
+            "12 months (1 year)",
+            "24 months (2 years)",
+            "36 months (3 years)",
+          ],
+          answer: "24 months (2 years)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "An officer's transfer from one schedule of duty to another within the same Ministry is known as:",
+          options: [
+            "Secondment",
+            "Re-designation",
+            "Deployment",
+            "Transfer of Service",
+          ],
+          answer: "Deployment",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which rule provides for the grant of Annual Leave to officers?",
+          options: ["Rule 150101", "Rule 160101", "Rule 140101", "Rule 070101"],
+          answer: "Rule 150101",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The disciplinary procedure for 'Minor Misconduct' generally begins with:",
+          options: [
+            "Issuance of a query",
+            "Immediate suspension",
+            "Termination of appointment",
+            "Demotion",
+          ],
+          answer: "Issuance of a query",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What percentage of an officer's salary is typically deducted if they are granted 'Leave Without Pay'?",
+          options: ["100%", "50%", "25%", "No deduction is made"],
+          answer: "100%",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the maximum number of years an officer can be absent without authority before being deemed to have resigned his/her appointment?",
+          options: ["7 days", "21 days", "30 days", "90 days"],
+          answer: "21 days",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "A petition against disciplinary action must be submitted to the appropriate authority within how many days?",
+          options: ["14 days", "30 days", "60 days", "90 days"],
+          answer: "30 days",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR stipulate that an officer must notify the Head of Department of any outside employment and seek approval. This is covered in which section?",
+          options: [
+            "Chapter 2 on Appointment",
+            "Chapter 3 on Discipline",
+            "Chapter 4 on Official Conduct",
+            "Chapter 5 on Training",
+          ],
+          answer: "Chapter 4 on Official Conduct",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which grade level usually marks the boundary between senior and junior staff in the Federal Civil Service?",
+          options: ["GL 01/02", "GL 04/05", "GL 06/07", "GL 10/11"],
+          answer: "GL 06/07",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question: "What is the primary purpose of the 'Scheme of Service'?",
+          options: [
+            "To regulate financial transactions",
+            "To define career paths and minimum qualifications",
+            "To set ethical standards for public officers",
+            "To control leave entitlements",
+          ],
+          answer: "To define career paths and minimum qualifications",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "A Permanent Secretary's tenure is primarily determined by:",
+          options: [
+            "35 years of service",
+            "The Head of Civil Service",
+            "The appointing political office holder",
+            "A fixed term of 4 years, renewable once",
+          ],
+          answer: "The appointing political office holder",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What happens to an officer's annual leave when they are due for retirement?",
+          options: [
+            "It is automatically forfeited",
+            "It is accumulated and paid as cash in lieu",
+            "It is mandatory to take all leave before retirement date",
+            "It can be deferred indefinitely",
+          ],
+          answer: "It is mandatory to take all leave before retirement date",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question: "Which rule governs the granting of study leave with pay?",
+          options: ["Rule 130201", "Rule 140201", "Rule 170101", "Rule 160201"],
+          answer: "Rule 160201",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR requires that any officer going on transfer must hand over government property to whom?",
+          options: [
+            "The incoming officer",
+            "The Permanent Secretary",
+            "The Procurement Officer",
+            "The Head of Unit/Department",
+          ],
+          answer: "The incoming officer",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "An officer on interdiction receives what fraction of their salary?",
+          options: [
+            "Full salary",
+            "Half salary",
+            "Three-quarters salary",
+            "No salary",
+          ],
+          answer: "Half salary",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question: "Who is the custodian of the Public Service Rules (PSR)?",
+          options: [
+            "The Attorney General of the Federation",
+            "The Minister of Finance",
+            "The Head of the Civil Service of the Federation (HOCSF)",
+            "The Clerk of the National Assembly",
+          ],
+          answer: "The Head of the Civil Service of the Federation (HOCSF)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the primary objective of the Civil Service Reforms in Nigeria?",
+          options: [
+            "To reduce the size of the workforce",
+            "To improve efficiency, productivity, and service delivery",
+            "To increase staff emoluments",
+            "To privatize government agencies",
+          ],
+          answer: "To improve efficiency, productivity, and service delivery",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR requires an officer to obtain approval before engaging in any political activity. This is classified under:",
+          options: [
+            "Discipline",
+            "Official Conduct",
+            "Appointment",
+            "Training",
+          ],
+          answer: "Official Conduct",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What document is used to report an officer's conduct and performance annually?",
+          options: [
+            "Handover Note",
+            "Annual Budget Review",
+            "Annual Performance Evaluation Report (APER)",
+            "Nominal Roll",
+          ],
+          answer: "Annual Performance Evaluation Report (APER)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "How often is the Public Service Rules booklet officially revised?",
+          options: [
+            "Every two years",
+            "Every five years",
+            "As often as necessary based on government directives",
+            "Annually",
+          ],
+          answer: "As often as necessary based on government directives",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which type of leave is granted to an officer proceeding on specialized religious duties (e.g., Hajj)?",
+          options: [
+            "Annual Leave",
+            "Casual Leave",
+            "Leave of Absence",
+            "Maternity Leave",
+          ],
+          answer: "Leave of Absence",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "A Senior Officer who ignores a query from a superior officer is liable to be charged with:",
+          options: [
+            "Minor Misconduct",
+            "Serious Misconduct",
+            "Gross Misconduct",
+            "Criminal Offence",
+          ],
+          answer: "Serious Misconduct",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the maximum duration for which a sick officer can be granted leave with full pay, based on medical advice?",
+          options: ["3 months", "6 months", "12 months", "18 months"],
+          answer: "12 months",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR emphasizes adherence to the principle of Federal Character in matters of:",
+          options: [
+            "Retirement",
+            "Promotion",
+            "Staff posting",
+            "Recruitment and Appointment",
+          ],
+          answer: "Recruitment and Appointment",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which authority is generally responsible for the appointment of officers on Grade Level 17?",
+          options: [
+            "President/C-in-C",
+            "Permanent Secretary",
+            "Federal Civil Service Commission (FCSC)",
+            "Head of the Civil Service of the Federation (HOCSF)",
+          ],
+          answer: "Federal Civil Service Commission (FCSC)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the process of confirming an officer's appointment after a period of probation?",
+          options: [
+            "Secondment",
+            "Advancement",
+            "Indigenization",
+            "Deregistration",
+          ],
+          answer: "Indigenization",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question: "PSR defines 'Interdiction' as a measure taken when:",
+          options: [
+            "An officer is due for promotion",
+            "An officer is facing serious criminal investigation",
+            "An officer is applying for overseas study",
+            "An officer is transferred to a new department",
+          ],
+          answer: "An officer is facing serious criminal investigation",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "A loan granted to an officer for the purchase of a motor vehicle is usually recovered through:",
+          options: [
+            "Lump sum payment on retirement",
+            "Deduction from annual bonuses",
+            "Equal monthly deductions from salary",
+            "Payment by surety",
+          ],
+          answer: "Equal monthly deductions from salary",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR strictly forbids public officers from accepting gifts or benefits from contractors or individuals in exchange for official favours. This relates to which concept?",
+          options: [
+            "Conflict of Interest",
+            "Patronage",
+            "Nepotism",
+            "Due Process",
+          ],
+          answer: "Conflict of Interest",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "In the Federal Civil Service, who signs the letter of appointment for officers on GL 01-06?",
+          options: [
+            "Permanent Secretary",
+            "Head of Unit",
+            "The Minister",
+            "Director (Admin/HR)",
+          ],
+          answer: "Director (Admin/HR)",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What is the period required for an officer to give notice of resignation if they are confirmed?",
+          options: ["1 week", "1 month", "3 months", "6 months"],
+          answer: "3 months",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which rule specifies the need for officers to observe punctuality?",
+          options: ["Rule 030301", "Rule 040101", "Rule 020101", "Rule 010101"],
+          answer: "Rule 040101",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The PSR provides for a special allowance granted to officers posted to very remote or difficult stations. This is known as:",
+          options: [
+            "Utility Allowance",
+            "Relocation Allowance",
+            "Out-of-Station Allowance",
+            "Disturbance Allowance",
+          ],
+          answer: "Disturbance Allowance",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The maximum period a Public Officer can be placed on 'Secondment' is generally:",
+          options: [
+            "1 year",
+            "2 years",
+            "3 years, extendable by one year",
+            "5 years",
+          ],
+          answer: "3 years, extendable by one year",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "What form of punishment involves reduction in grade level or salary?",
+          options: [
+            "Surcharge",
+            "Reprimand",
+            "Reduction in rank",
+            "Termination",
+          ],
+          answer: "Reduction in rank",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "The Head of Civil Service of the Federation is appointed by:",
+          options: [
+            "The Senate",
+            "The Federal Civil Service Commission",
+            "The President",
+            "The Chief Justice of Nigeria",
+          ],
+          answer: "The President",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "PSR 030402 explicitly prohibits public officers from unauthorized communication of official documents. This is to safeguard:",
+          options: [
+            "Confidentiality",
+            "Efficiency",
+            "Accountability",
+            "Punctuality",
+          ],
+          answer: "Confidentiality",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "An officer who fails to produce a medical certificate after three days of absence due to illness may be liable to:",
+          options: [
+            "Forfeit of annual leave",
+            "Query for unauthorized absence",
+            "Transfer to another unit",
+            "Immediate interdiction",
+          ],
+          answer: "Query for unauthorized absence",
+        },
+        {
+          section: "Public Service Rules (PSR)",
+          question:
+            "Which chapter of the PSR deals specifically with discipline?",
+          options: ["Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5"],
+          answer: "Chapter 3",
+        },
+      ];
+
+      // Core set of 50 unique questions for Financial Regulations (FR)
+      const FR_CORE = [
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What does TSA stand for in the context of Nigerian Government financial reforms?",
+          options: [
+            "Treasury Stabilization Account",
+            "Total Service Account",
+            "Treasury Single Account",
+            "Transaction Security Authority",
+          ],
+          answer: "Treasury Single Account",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Who is primarily responsible for the overall supervision of the revenue and expenditure of the Ministry/Extra-Ministerial Office?",
+          options: [
+            "The Accountant-General of the Federation",
+            "The Minister/Head of Office",
+            "The Director of Finance and Accounts",
+            "The Permanent Secretary",
+          ],
+          answer: "The Permanent Secretary",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is 'Estacode' designed to cover in the Public Service?",
+          options: [
+            "Monthly salary advance",
+            "Local transport allowance",
+            "Allowance for official tour abroad",
+            "Furniture allowance",
+          ],
+          answer: "Allowance for official tour abroad",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The acronym IPPIS represents a platform primarily focused on what service?",
+          options: [
+            "Internal Procurement Processing System",
+            "Integrated Personnel and Payroll Information System",
+            "Infrastructure Planning and Project Information System",
+            "Investment Portfolio Payment Interface System",
+          ],
+          answer: "Integrated Personnel and Payroll Information System",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the minimum number of price quotations required for local purchase of supplies between the value of $\\text{N}50,000$ and $\\text{N}100,000$?",
+          options: ["One", "Two", "Three", "Four"],
+          answer: "Three",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Under the Financial Regulations, what is the full meaning of GIFMIS?",
+          options: [
+            "Government Integrated Financial Management Information System",
+            "General Information and Financial Management Infrastructure System",
+            "Global Institutional Financial Management and Internal Standards",
+            "Government Internal Funds Monitoring and Inventory System",
+          ],
+          answer:
+            "Government Integrated Financial Management Information System",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the name of the statutory account into which all revenue collected by the Federation are paid?",
+          options: [
+            "Contingency Fund",
+            "Consolidated Revenue Fund (CRF)",
+            "Statutory Account Fund",
+            "Federation Joint Account",
+          ],
+          answer: "Consolidated Revenue Fund (CRF)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Who authorizes payment from the Consolidated Revenue Fund (CRF)?",
+          options: [
+            "The President/Commander-in-Chief",
+            "The Minister of Finance",
+            "The National Assembly via Appropriation Act",
+            "The Auditor-General for the Federation",
+          ],
+          answer: "The National Assembly via Appropriation Act",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The use of public funds must be governed by the principle of:",
+          options: [
+            "Maximum revenue generation",
+            "Political expediency",
+            "Economy, efficiency, and effectiveness",
+            "Profit motive",
+          ],
+          answer: "Economy, efficiency, and effectiveness",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Ministry's Tenders Board is required to approve contracts above a certain threshold. Which regulation dictates the composition of this board?",
+          options: [
+            "Public Procurement Act (PPA)",
+            "Treasury Circulars",
+            "Financial Regulations",
+            "The Nigerian Constitution",
+          ],
+          answer: "Public Procurement Act (PPA)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Which financial instrument is used by the government to request funds from the Consolidated Revenue Fund (CRF) for expenditure?",
+          options: [
+            "Payment Vouchers",
+            "Warrant",
+            "Local Purchase Order (LPO)",
+            "Authority to Incur Expenditure (AIE)",
+          ],
+          answer: "Warrant",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the primary function of the Internal Audit Department in a Ministry?",
+          options: [
+            "Generating revenue",
+            "Approving all payments",
+            "Providing independent appraisal of financial and operational activities",
+            "Preparing the annual budget",
+          ],
+          answer:
+            "Providing independent appraisal of financial and operational activities",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "All payments made out of public funds must be supported by a properly completed and authorized document called a:",
+          options: [
+            "Receipt",
+            "Invoice",
+            "Payment Voucher (PV)",
+            "Local Purchase Order (LPO)",
+          ],
+          answer: "Payment Voucher (PV)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "According to FR, who is the accounting officer of a Ministry?",
+          options: [
+            "Minister",
+            "Director of Finance and Accounts (DFA)",
+            "Permanent Secretary",
+            "Chief Executive Officer",
+          ],
+          answer: "Permanent Secretary",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The maximum amount of cash that can be kept in the strong room/safe of a pay office is determined by the:",
+          options: [
+            "Minister of Finance",
+            "Auditor-General",
+            "Central Bank of Nigeria (CBN)",
+            "Permanent Secretary",
+          ],
+          answer: "Permanent Secretary",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "A loss of cash or stores must be reported immediately to the:",
+          options: [
+            "Minister",
+            "Police and the Accountant-General of the Federation",
+            "Head of Department",
+            "Director of Planning",
+          ],
+          answer: "Police and the Accountant-General of the Federation",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question: "The term 'Vote' in financial parlance refers to:",
+          options: [
+            "A staff salary",
+            "A specific amount of money allocated for a defined purpose",
+            "A tax levied by the government",
+            "A payment made without authorization",
+          ],
+          answer: "A specific amount of money allocated for a defined purpose",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Under the Public Procurement Act (PPA), contracts for goods and services should be primarily awarded based on the principle of:",
+          options: [
+            "Best political connection",
+            "Lowest price offered",
+            "Value for Money (VFM)",
+            "Quickest delivery",
+          ],
+          answer: "Value for Money (VFM)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the primary objective of the Financial Regulations (FR)?",
+          options: [
+            "To limit government expenditure",
+            "To ensure compliance with the Public Service Rules",
+            "To provide a framework for accountability and control of public funds",
+            "To dictate the salary structure of public servants",
+          ],
+          answer:
+            "To provide a framework for accountability and control of public funds",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Which officer is responsible for receiving all revenue collected by a Ministry and paying it into the TSA?",
+          options: [
+            "The Permanent Secretary",
+            "The Cashier/Revenue Collector",
+            "The Director of Finance and Accounts (DFA)",
+            "The Minister",
+          ],
+          answer: "The Cashier/Revenue Collector",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The annual accounts of the Federal Government are audited by which body?",
+          options: [
+            "The National Assembly",
+            "The Office of the Auditor-General for the Federation",
+            "The Public Accounts Committee",
+            "The Ministry of Finance",
+          ],
+          answer: "The Office of the Auditor-General for the Federation",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "A bank reconciliation statement must be prepared by a Ministry's DFA at least:",
+          options: ["Quarterly", "Annually", "Weekly", "Monthly"],
+          answer: "Monthly",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What document is raised by a Ministry to authorize expenditure from a Vote?",
+          options: [
+            "Warrant",
+            "LPO",
+            "Authority to Incur Expenditure (AIE)",
+            "Payment Voucher",
+          ],
+          answer: "Authority to Incur Expenditure (AIE)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Which body is responsible for issuing guidelines on the implementation of the Public Procurement Act (PPA)?",
+          options: [
+            "The Federal Executive Council (FEC)",
+            "The Bureau of Public Procurement (BPP)",
+            "The National Assembly",
+            "The Accountant-General of the Federation",
+          ],
+          answer: "The Bureau of Public Procurement (BPP)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The 'Advance' section of the Financial Regulations deals with money paid to officers for specific official duties, which must be retired within a stipulated time. What is this payment usually called?",
+          options: ["Salary Advance", "Imprest", "Overdraft", "Loan"],
+          answer: "Imprest",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What does the acronym GFMIS generally refer to in financial management?",
+          options: [
+            "Global Finance Management and Information System",
+            "Government Fund Management Integration System",
+            "Government Financial Management Information System",
+            "General Financial Model and Institutional Strategy",
+          ],
+          answer: "Government Financial Management Information System",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "In the context of government contracting, 'Due Process' primarily refers to:",
+          options: [
+            "Speedy execution of contracts",
+            "Compliance with established rules, procedures, and documentation",
+            "Negotiating the lowest possible price",
+            "Awarding contracts to indigenous companies",
+          ],
+          answer:
+            "Compliance with established rules, procedures, and documentation",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Which document confirms the authority of the National Assembly to spend public money?",
+          options: [
+            "Finance Bill",
+            "Revenue Act",
+            "Appropriation Act",
+            "Money Laundering Act",
+          ],
+          answer: "Appropriation Act",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the maximum amount that can be granted as 'Local Travel Advance' to a public servant?",
+          options: [
+            "$\text{N}50,000$",
+            "$\text{N}100,000$",
+            "Determined by grade level and duration of tour",
+            "Fixed at $\\text{N}200,000$",
+          ],
+          answer: "Determined by grade level and duration of tour",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "An item purchased by a Ministry that is not for immediate consumption or use, but for long-term use, is classified as:",
+          options: [
+            "Consumable",
+            "Current Asset",
+            "Capital Asset/Fixed Asset",
+            "Liability",
+          ],
+          answer: "Capital Asset/Fixed Asset",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Financial Regulations mandate that all unspent funds at the end of the financial year must be returned to the CRF. This is an application of the principle of:",
+          options: [
+            "Lapsability of Votes",
+            "Budgetary Roll-over",
+            "Virement",
+            "Contingency Fund",
+          ],
+          answer: "Lapsability of Votes",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The 'Security Vote' in a Ministry is primarily managed by which office?",
+          options: [
+            "Director of Finance and Accounts",
+            "Permanent Secretary",
+            "The Minister/Head of Office",
+            "Chief Security Officer",
+          ],
+          answer: "The Minister/Head of Office",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Which regulation provides the guidelines for the maintenance of government assets and property?",
+          options: [
+            "Public Service Rules",
+            "Stores Regulations",
+            "Audit Act",
+            "Treasury Circulars",
+          ],
+          answer: "Stores Regulations",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "A document used to certify that goods or services have been satisfactorily delivered or rendered is known as:",
+          options: [
+            "Payment Voucher",
+            "Delivery Note",
+            "Job Completion Certificate",
+            "Requisition Form",
+          ],
+          answer: "Job Completion Certificate",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the financial term for moving funds from one sub-head to another sub-head within the same Vote?",
+          options: [
+            "Lapsability",
+            "Virement",
+            "Supplementary Budget",
+            "Consolidation",
+          ],
+          answer: "Virement",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Treasury Single Account (TSA) system was introduced to address issues of:",
+          options: [
+            "Low staff salaries",
+            "Multiple bank accounts, fragmented funds, and poor cash management",
+            "Lack of annual leave",
+            "Political interference in contract awards",
+          ],
+          answer:
+            "Multiple bank accounts, fragmented funds, and poor cash management",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "All cash transactions above a certain threshold must be paid through electronic means, as mandated by the FR. What is the goal of this rule?",
+          options: [
+            "To promote digital literacy",
+            "To minimize cash handling risks and enhance transparency",
+            "To reduce bank charges",
+            "To speed up payment processing",
+          ],
+          answer: "To minimize cash handling risks and enhance transparency",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "A 'Surcharge' is a financial penalty imposed on an officer who:",
+          options: [
+            "Is promoted to a higher grade",
+            "Causes a loss of public funds through negligence or fault",
+            "Is late to work frequently",
+            "Takes a loan from the Ministry",
+          ],
+          answer: "Causes a loss of public funds through negligence or fault",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Financial Regulations specify that all Ministries must prepare and submit their annual budget estimates to the Ministry of Finance by a deadline usually in:",
+          options: ["June", "September", "December", "March"],
+          answer: "September",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The *Local Purchase Order* (LPO) is generally used for the procurement of goods and services of low value and is issued by the:",
+          options: [
+            "Permanent Secretary",
+            "Procurement Planning Committee",
+            "Head of the Procurement Unit",
+            "Minister",
+          ],
+          answer: "Head of the Procurement Unit",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the primary reason for demanding a financial guarantee or performance bond from a contractor?",
+          options: [
+            "To ensure the contractor has sufficient funds",
+            "To guarantee job creation",
+            "To ensure timely and satisfactory execution of the contract",
+            "To reduce the contract price",
+          ],
+          answer: "To ensure timely and satisfactory execution of the contract",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question: "What is the function of the Vote Book in a Ministry?",
+          options: [
+            "To record staff attendance",
+            "To track the utilization of allocated funds/votes",
+            "To list all government properties",
+            "To record staff salaries",
+          ],
+          answer: "To track the utilization of allocated funds/votes",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The financial authority to approve a Supplementary Appropriation Bill rests with:",
+          options: [
+            "The Minister of Finance",
+            "The President",
+            "The National Assembly",
+            "The Auditor General",
+          ],
+          answer: "The National Assembly",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The use of the Integrated Personnel and Payroll Information System (IPPIS) is compulsory for all Ministries, Departments, and Agencies (MDAs) for the purpose of:",
+          options: [
+            "Recruiting new staff",
+            "Managing personnel records and payroll",
+            "Handling contract awards",
+            "Approving study leave",
+          ],
+          answer: "Managing personnel records and payroll",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "Who is responsible for rendering returns of revenue collected and expenditure incurred to the Accountant-General of the Federation?",
+          options: [
+            "The Permanent Secretary",
+            "The Minister",
+            "The Internal Auditor",
+            "The Budget Officer",
+          ],
+          answer: "The Permanent Secretary",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Financial Regulations require that all public money be lodged in the bank not later than:",
+          options: [
+            "The next working day",
+            "The same day of collection",
+            "48 hours after collection",
+            "The end of the week",
+          ],
+          answer: "The next working day",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Public Procurement Act specifies that the minimum time for submission of tenders for national competitive bidding is usually:",
+          options: ["1 week", "2 weeks", "6 weeks", "30 working days"],
+          answer: "6 weeks",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "What is the document raised to acknowledge receipt of stores or goods?",
+          options: [
+            "Store Requisition",
+            "Store Receipt Voucher (SRV)",
+            "Local Purchase Order (LPO)",
+            "Issue Warrant",
+          ],
+          answer: "Store Receipt Voucher (SRV)",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "When a Ministry incurs expenditure in excess of its budgeted allocation, this is referred to as:",
+          options: [
+            "Virement",
+            "Supplementary Budget",
+            "Extra-Budgetary Expenditure",
+            "Surcharge",
+          ],
+          answer: "Extra-Budgetary Expenditure",
+        },
+        {
+          section: "Financial Regulations (FR)",
+          question:
+            "The Financial Regulations emphasize that all payments to third parties must be made through which modern method?",
+          options: [
+            "Cheque payment",
+            "Cash payment",
+            "Electronic Funds Transfer (EFT)",
+            "Draft",
+          ],
+          answer: "Electronic Funds Transfer (EFT)",
+        },
+      ];
+
+      // Core set of 50 unique questions for General Knowledge & Current Affairs (GK)
+      const GK_CORE = [
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The Nigerian National Assembly is composed of how many Senators?",
+          options: ["109", "360", "774", "300"],
+          answer: "109",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The philosophy of education in Nigeria is based on the integration of the individual into what type of society?",
+          options: [
+            "Socialist and egalitarian",
+            "Democratic and egalitarian",
+            "Capitalist and free-market",
+            "Monarchical and traditional",
+          ],
+          answer: "Democratic and egalitarian",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What does the white color in the Nigerian national flag signify?",
+          options: [
+            "Peace and Unity",
+            "Agriculture and Natural Resources",
+            "Faith and Strength",
+            "Dignity and Honor",
+          ],
+          answer: "Peace and Unity",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Which body conducts the Senior Secondary Certificate Examination (SSCE) in Nigeria?",
+          options: [
+            "JAMB",
+            "NECO and WAEC",
+            "National Teachers Institute (NTI)",
+            "Federal Civil Service Commission (FCSC)",
+          ],
+          answer: "NECO and WAEC",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "In the Nigerian Civil Service, what is the meaning of the Latin phrase *Inter-Alia*?",
+          options: [
+            "At first glance",
+            "Entirely",
+            "Among other things",
+            "On equal footing",
+          ],
+          answer: "Among other things",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "Which Nigerian city was the first capital of Nigeria?",
+          options: ["Ibadan", "Calabar", "Abuja", "Lagos"],
+          answer: "Lagos",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The highest political officer in charge of the Federal Ministry of Education is the:",
+          options: [
+            "Permanent Secretary",
+            "Minister of Education",
+            "Director General of UNESCO",
+            "Head of Service of the Federation",
+          ],
+          answer: "Minister of Education",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "In what year did Nigeria gain full independence from Britain?",
+          options: ["1957", "1960", "1963", "1970"],
+          answer: "1960",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "What is the motto of the Federal Republic of Nigeria?",
+          options: [
+            "Peace and Progress",
+            "Unity and Faith, Peace and Progress",
+            "Hardwork and Integrity",
+            "Justice and Equity",
+          ],
+          answer: "Unity and Faith, Peace and Progress",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The Universal Basic Education (UBE) program in Nigeria is primarily aimed at providing what duration of free and compulsory education?",
+          options: ["6 years", "9 years", "12 years", "4 years"],
+          answer: "9 years",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The current democratic era in Nigeria began in which year?",
+          options: ["1983", "1999", "1960", "2011"],
+          answer: "1999",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What is the current official policy on basic education in Nigeria?",
+          options: [
+            "Free primary education only",
+            "Universal Basic Education (UBE)",
+            "Nomadic Education Policy",
+            "Adult Literacy Campaign",
+          ],
+          answer: "Universal Basic Education (UBE)",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "The three tiers of government in Nigeria are:",
+          options: [
+            "Federal, Regional, Local",
+            "Federal, State, Local",
+            "Executive, Legislative, Judicial",
+            "Military, Civil, Traditional",
+          ],
+          answer: "Federal, State, Local",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The main legislative arm of the Federal Government is the:",
+          options: [
+            "Federal Executive Council",
+            "National Assembly",
+            "Supreme Court",
+            "Council of State",
+          ],
+          answer: "National Assembly",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "Which former colonial master ruled Nigeria?",
+          options: ["France", "Germany", "Portugal", "Britain"],
+          answer: "Britain",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The fundamental rights of Nigerian citizens are primarily enshrined in which document?",
+          options: [
+            "Public Service Rules",
+            "The Constitution of the Federal Republic of Nigeria",
+            "Criminal Code Act",
+            "Electoral Act",
+          ],
+          answer: "The Constitution of the Federal Republic of Nigeria",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "The National Economic Council (NEC) is chaired by the:",
+          options: [
+            "President of Nigeria",
+            "Vice President of Nigeria",
+            "Minister of Finance",
+            "Governor of the Central Bank",
+          ],
+          answer: "Vice President of Nigeria",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "In which year was the Federal Capital Territory (FCT), Abuja, officially moved from Lagos?",
+          options: ["1976", "1980", "1991", "2000"],
+          answer: "1991",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "The acronym ECOWAS stands for what?",
+          options: [
+            "Economic Community of Western African States",
+            "Economic Council of West African Societies",
+            "Ecology and Cooperation of West Africa States",
+            "Education Consortium of West Africa Studies",
+          ],
+          answer: "Economic Community of Western African States",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Nigeria's current democratic system is based on which model of government?",
+          options: [
+            "Parliamentary",
+            "Monarchical",
+            "Presidential",
+            "Theocratic",
+          ],
+          answer: "Presidential",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "Who was the first Executive President of Nigeria?",
+          options: [
+            "Alhaji Shehu Shagari",
+            "Dr. Nnamdi Azikiwe",
+            "General Olusegun Obasanjo",
+            "Alhaji Tafawa Balewa",
+          ],
+          answer: "Alhaji Shehu Shagari",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The official currency of Nigeria is the Naira and Kobo. Who manages this currency?",
+          options: [
+            "Nigerian Stock Exchange",
+            "Ministry of Finance",
+            "Central Bank of Nigeria (CBN)",
+            "Nigerian Customs Service",
+          ],
+          answer: "Central Bank of Nigeria (CBN)",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The Nigerian Coat of Arms features an eagle, which symbolizes:",
+          options: [
+            "Agriculture",
+            "Peace",
+            "Dignity and Strength",
+            "The River Niger and Benue",
+          ],
+          answer: "Dignity and Strength",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What is the principal philosophy guiding Nigeria's foreign policy?",
+          options: [
+            "Non-Alignment",
+            "Good Neighbourliness",
+            "Afrocentricism",
+            "Economic Diplomacy",
+          ],
+          answer: "Afrocentricism",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The process of law-making in the National Assembly requires the assent of which person to become an Act?",
+          options: [
+            "The Senate President",
+            "The Chief Justice of Nigeria",
+            "The President of Nigeria",
+            "The Speaker of the House of Representatives",
+          ],
+          answer: "The President of Nigeria",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The core mandate of the Nigerian educational system is enshrined in the:",
+          options: [
+            "National Policy on Education",
+            "Universal Basic Education Act",
+            "Nigerian Constitution",
+            "Joint Admissions and Matriculation Board (JAMB) Act",
+          ],
+          answer: "National Policy on Education",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Which Nigerian organization is responsible for conducting the national census?",
+          options: [
+            "National Identity Management Commission (NIMC)",
+            "National Population Commission (NPC)",
+            "Independent National Electoral Commission (INEC)",
+            "National Bureau of Statistics (NBS)",
+          ],
+          answer: "National Population Commission (NPC)",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The primary role of the Executive Arm of Government is to:",
+          options: [
+            "Interpret the laws",
+            "Make the laws",
+            "Implement and enforce the laws",
+            "Audit the laws",
+          ],
+          answer: "Implement and enforce the laws",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "In Nigeria, the Land Use Act vests all land in the territory of a state in the hands of the:",
+          options: [
+            "Federal Government",
+            "Local Government Chairman",
+            "State Governor",
+            "Traditional Rulers",
+          ],
+          answer: "State Governor",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "What are the two major rivers that flow through Nigeria?",
+          options: [
+            "River Nile and River Kaduna",
+            "River Benue and River Cross",
+            "River Niger and River Benue",
+            "River Imo and River Osun",
+          ],
+          answer: "River Niger and River Benue",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The concept of 'Separation of Powers' in government is primarily designed to prevent:",
+          options: [
+            "Financial mismanagement",
+            "Tyranny and abuse of power",
+            "Political instability",
+            "Slow decision-making",
+          ],
+          answer: "Tyranny and abuse of power",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The Public Complaints Commission is established to address issues related to:",
+          options: [
+            "Criminal offences",
+            "Disputes between Ministries",
+            "Administrative injustice and maladministration",
+            "National security breaches",
+          ],
+          answer: "Administrative injustice and maladministration",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Which is the highest court in Nigeria's judicial hierarchy?",
+          options: [
+            "Court of Appeal",
+            "Federal High Court",
+            "Supreme Court",
+            "National Industrial Court",
+          ],
+          answer: "Supreme Court",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What is the primary function of the National Council on Education (NCE)?",
+          options: [
+            "To regulate university admission",
+            "To approve curricula and policies for the education sector",
+            "To conduct public examinations",
+            "To manage teacher recruitment",
+          ],
+          answer: "To approve curricula and policies for the education sector",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "The green color in the Nigerian flag represents:",
+          options: [
+            "Unity",
+            "Peace",
+            "Agriculture and Natural Wealth",
+            "Strength",
+          ],
+          answer: "Agriculture and Natural Wealth",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Nigeria operates a bicameral legislature, which means it has two houses: the Senate and the:",
+          options: [
+            "House of Chiefs",
+            "House of Assembly",
+            "House of Representatives",
+            "House of Elders",
+          ],
+          answer: "House of Representatives",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Which organization is responsible for ensuring free, fair, and credible elections in Nigeria?",
+          options: [
+            "National Orientation Agency (NOA)",
+            "Independent National Electoral Commission (INEC)",
+            "Nigeria Police Force",
+            "Federal Civil Service Commission (FCSC)",
+          ],
+          answer: "Independent National Electoral Commission (INEC)",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The 'National Youth Service Corps' (NYSC) program is compulsory for Nigerian graduates below what age?",
+          options: ["25 years", "30 years", "35 years", "40 years"],
+          answer: "30 years",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Nigeria's membership in the Organization of the Petroleum Exporting Countries (OPEC) is primarily due to its reliance on:",
+          options: [
+            "Gold mining",
+            "Crude oil exports",
+            "Agricultural produce",
+            "Solid minerals",
+          ],
+          answer: "Crude oil exports",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The *Nigerian Content Development and Monitoring Board* (NCDMB) focuses on the development of the country's local capacity in which sector?",
+          options: [
+            "Telecommunications",
+            "Agriculture",
+            "Oil and Gas",
+            "Education",
+          ],
+          answer: "Oil and Gas",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What is the official number of recognized Local Government Areas (LGAs) in Nigeria?",
+          options: ["36 states plus FCT", "500", "774", "813"],
+          answer: "774",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "Which year did the Nigerian Civil War (Biafran War) end?",
+          options: ["1966", "1967", "1970", "1975"],
+          answer: "1970",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The 'Directive Principles of State Policy' are contained in which chapter of the Nigerian Constitution?",
+          options: ["Chapter I", "Chapter II", "Chapter III", "Chapter IV"],
+          answer: "Chapter II",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "Which international body is Nigeria a member of, along with countries like Ghana, Liberia, and Senegal?",
+          options: ["AU", "UN", "OPEC", "ECOWAS"],
+          answer: "ECOWAS",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The process of appointing a new Chief Justice of Nigeria (CJN) involves the recommendation of which body?",
+          options: [
+            "National Judicial Council (NJC)",
+            "Nigerian Bar Association (NBA)",
+            "Supreme Court",
+            "National Assembly",
+          ],
+          answer: "National Judicial Council (NJC)",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "The national language of Nigeria is:",
+          options: ["Hausa", "Igbo", "Yoruba", "English"],
+          answer: "English",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The establishment of the 'Federal Character Commission' aims to ensure:",
+          options: [
+            "Punctuality in the civil service",
+            "Equitable distribution of posts and appointments across the federation",
+            "Financial accountability",
+            "Efficient tax collection",
+          ],
+          answer:
+            "Equitable distribution of posts and appointments across the federation",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question: "Which day is recognized as Democracy Day in Nigeria?",
+          options: ["May 29th", "October 1st", "June 12th", "January 1st"],
+          answer: "June 12th",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "The first university in Nigeria, the University of Ibadan, was founded in which year?",
+          options: ["1948", "1960", "1962", "1970"],
+          answer: "1948",
+        },
+        {
+          section: "General Knowledge & Current Affairs",
+          question:
+            "What is the name of the legislative arm at the State Government level?",
+          options: [
+            "House of Representatives",
+            "Senate",
+            "State House of Assembly",
+            "State Executive Council",
+          ],
+          answer: "State House of Assembly",
+        },
+      ];
+
+      // Combine all unique questions into the final pool
+      const REPLICATION_FACTOR = 1; // Now using 150 unique questions, no replication needed
+      let ALL_QUESTIONS = PSR_CORE.concat(FR_CORE, GK_CORE);
+
+      // Safety check to ensure the total is 150
+      if (ALL_QUESTIONS.length !== 150) {
+        console.error(
+          "Question compilation failed. Total unique questions is not 150."
+        );
+      }
+
+      // --- 2. State Variables ---
+      let state = {
+        currentQuestionIndex: 0,
+        score: 0,
+        timer: 5400, // 90 minutes in seconds (90 * 60)
+        timerInterval: null,
+        questionOrder: [], // Stores the shuffled indices
+        isAnswered: false,
+        isExamActive: false,
+        totalQuestions: ALL_QUESTIONS.length, // Will be 150
+      };
+
+      const STORAGE_KEY = "nigeria_exam_state_150"; // Updated key to reflect the 150-question structure
+
+      // --- 3. DOM Elements ---
+      const elements = {
+        timer: document.getElementById("timer"),
+        score: document.getElementById("score"),
+        initialScreen: document.getElementById("initial-screen"),
+        questionDisplay: document.getElementById("question-display"),
+        questionNumber: document.getElementById("question-number"),
+        questionText: document.getElementById("question-text"),
+        optionsContainer: document.getElementById("options-container"),
+        nextButton: document.getElementById("next-button"),
+        instantFeedback: document.getElementById("instant-feedback"),
+        resultMessage: document.getElementById("result-message"),
+        currentSection: document.getElementById("current-section"),
+      };
+
+      // --- 4. Utility Functions ---
+
+      /**
+       * Shuffles an array using the Fisher-Yates (Knuth) algorithm.
+       * @param {Array} array The array to shuffle.
+       * @returns {Array} The shuffled array.
+       */
+      function shuffleArray(array) {
+        let currentIndex = array.length,
+          randomIndex;
+        while (currentIndex !== 0) {
+          randomIndex = Math.floor(Math.random() * currentIndex);
+          currentIndex--;
+          [array[currentIndex], array[randomIndex]] = [
+            array[randomIndex],
+            array[currentIndex],
+          ];
+        }
+        return array;
+      }
+
+      /**
+       * Converts seconds to MM:SS format.
+       * @param {number} totalSeconds The time in seconds.
+       * @returns {string} The formatted time string.
+       */
+      function formatTime(totalSeconds) {
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+          2,
+          "0"
+        )}`;
+      }
+
+      /**
+       * Saves the current exam state to localStorage.
+       */
+      function saveState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              currentQuestionIndex: state.currentQuestionIndex,
+              score: state.score,
+              timer: state.timer,
+              questionOrder: state.questionOrder,
+              isExamActive: state.isExamActive,
+            })
+          );
+        } catch (error) {
+          console.error("Could not save state to localStorage:", error);
+        }
+      }
+
+      /**
+       * Loads the exam state from localStorage or initializes a new one.
+       */
+      function loadState() {
+        try {
+          const savedState = localStorage.getItem(STORAGE_KEY);
+          if (savedState) {
+            const loadedState = JSON.parse(savedState);
+            // Check if the loaded state is a valid, ongoing exam
+            if (
+              loadedState.questionOrder &&
+              loadedState.questionOrder.length === state.totalQuestions
+            ) {
+              state = { ...state, ...loadedState };
+              console.log("State loaded from localStorage.");
+              return true;
+            }
+          }
+        } catch (error) {
+          console.warn(
+            "No valid state found in localStorage. Starting new exam."
+          );
+        }
+
+        // Initialize a new shuffled order for all questions
+        state.questionOrder = shuffleArray(
+          Array.from({ length: state.totalQuestions }, (_, i) => i)
+        );
+        state.currentQuestionIndex = 0;
+        state.score = 0;
+        state.timer = 5400; // Reset to 90 minutes
+        state.isExamActive = true;
+        saveState();
+        return false;
+      }
+
+      // --- 5. Core Exam Logic ---
+
+      /**
+       * Starts the 90-minute countdown timer.
+       */
+      function startTimer() {
+        clearInterval(state.timerInterval);
+        elements.timer.textContent = formatTime(state.timer);
+
+        state.timerInterval = setInterval(() => {
+          if (!state.isExamActive) {
+            clearInterval(state.timerInterval);
+            return;
+          }
+
+          state.timer--;
+          elements.timer.textContent = formatTime(state.timer);
+
+          if (state.timer <= 0) {
+            clearInterval(state.timerInterval);
+            showResults(true); // Time's up!
+          }
+          saveState();
+        }, 1000);
+      }
+
+      /**
+       * Displays the current question based on the shuffled order.
+       */
+      function renderQuestion() {
+        if (state.currentQuestionIndex >= state.totalQuestions) {
+          showResults(false); // Finished naturally
+          return;
+        }
+
+        const questionIndexInPool =
+          state.questionOrder[state.currentQuestionIndex];
+        const currentQ = ALL_QUESTIONS[questionIndexInPool];
+
+        // Update question info
+        elements.questionNumber.textContent = `Q${
+          state.currentQuestionIndex + 1
+        }/${state.totalQuestions}.`;
+        elements.questionText.textContent = currentQ.question;
+        elements.score.textContent = state.score;
+        elements.currentSection.textContent = currentQ.section;
+
+        // Clear previous options
+        elements.optionsContainer.innerHTML = "";
+        elements.nextButton.disabled = true;
+        elements.nextButton.classList.add(
+          "disabled-feedback",
+          "bg-gray-200",
+          "text-gray-700",
+          "cursor-not-allowed"
+        );
+        elements.nextButton.classList.remove(
+          "bg-indigo-600",
+          "hover:bg-indigo-700",
+          "cursor-pointer"
+        );
+        elements.instantFeedback.textContent = "";
+        state.isAnswered = false;
+
+        // Render new options (shuffled to enhance randomization)
+        const optionsShuffled = shuffleArray([...currentQ.options]);
+
+        optionsShuffled.forEach((option, index) => {
+          const btn = document.createElement("button");
+          btn.className =
+            "option-button w-full px-4 py-3 border border-gray-200 rounded-lg text-gray-700 bg-white hover:bg-indigo-50 transition duration-150";
+          btn.textContent = option;
+          btn.setAttribute("data-index", index);
+          btn.onclick = () => checkAnswer(btn, option, currentQ.answer);
+          elements.optionsContainer.appendChild(btn);
+        });
+
+        // Show the question area and hide the results/initial screen
+        elements.initialScreen.classList.add("hidden");
+        elements.questionDisplay.classList.remove("hidden");
+      }
+
+      /**
+       * Handles user selection and provides instant feedback. (Crucial Requirement)
+       * @param {HTMLElement} selectedButton The button clicked by the user.
+       * @param {string} selectedAnswer The text of the selected option.
+       * @param {string} correctAnswer The correct answer text.
+       */
+      function checkAnswer(selectedButton, selectedAnswer, correctAnswer) {
+        if (state.isAnswered) return;
+
+        state.isAnswered = true;
+        let isCorrect = selectedAnswer === correctAnswer;
+
+        // Disable all option buttons
+        Array.from(elements.optionsContainer.children).forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.add("disabled-feedback");
+          btn.classList.remove("hover:bg-indigo-50");
+
+          // Instant Feedback Logic
+          if (btn.textContent === correctAnswer) {
+            // Highlight the correct answer GREEN
+            btn.classList.add("correct-answer");
+          } else if (btn === selectedButton && !isCorrect) {
+            // Highlight the WRONG selection RED
+            btn.classList.add("wrong-answer");
+          }
+        });
+
+        // Update score and feedback message
+        if (isCorrect) {
+          state.score++;
+          elements.instantFeedback.innerHTML = `<span class="text-green-600">✅ Correct! Well done.</span>`;
+        } else {
+          elements.instantFeedback.innerHTML = `<span class="text-red-600">❌ Incorrect. The correct answer is highlighted green.</span>`;
+        }
+
+        // Update score display and allow progression
+        elements.score.textContent = state.score;
+        elements.nextButton.disabled = false;
+        elements.nextButton.classList.remove(
+          "disabled-feedback",
+          "bg-gray-200",
+          "text-gray-700",
+          "cursor-not-allowed"
+        );
+        elements.nextButton.classList.add(
+          "bg-indigo-600",
+          "hover:bg-indigo-700",
+          "cursor-pointer"
+        );
+
+        saveState();
+      }
+
+      /**
+       * Moves to the next question.
+       */
+      function nextQuestion() {
+        state.currentQuestionIndex++;
+        saveState();
+
+        if (state.currentQuestionIndex < state.totalQuestions) {
+          renderQuestion();
+        } else {
+          showResults(false);
+        }
+      }
+
+      /**
+       * Displays the final results screen.
+       * @param {boolean} timedOut True if the exam ended due to the timer.
+       */
+      function showResults(timedOut) {
+        state.isExamActive = false;
+        clearInterval(state.timerInterval);
+
+        const percentage = (state.score / state.totalQuestions) * 100;
+        const status =
+          percentage >= 60
+            ? "Congratulations! You achieved the required pass mark of 60%."
+            : "You did not reach the required pass mark of 60%. Review the materials and try again.";
+
+        let message = "";
+        if (timedOut) {
+          message = `<span class="text-red-500">Time's Up!</span> Your session ended before completion.`;
+        } else {
+          message = `Session Complete! Your final score is:`;
+        }
+
+        elements.questionDisplay.classList.add("hidden");
+        elements.initialScreen.classList.remove("hidden");
+
+        elements.resultMessage.innerHTML = `
+                <p class="text-xl font-bold text-gray-700">${message}</p>
+                <p class="text-5xl font-extrabold ${
+                  percentage >= 60 ? "text-green-600" : "text-red-600"
+                } my-4">${state.score} / ${state.totalQuestions}</p>
+                <p class="text-2xl font-semibold mb-4">${percentage.toFixed(
+                  1
+                )}%</p>
+                <p class="text-base text-gray-600">${status}</p>
+            `;
+
+        elements.nextButton.textContent = "Next Question →"; // Reset button text
+
+        const startButton = document.getElementById("start-button");
+        startButton.textContent = "Retake Exam (New Questions)";
+        startButton.onclick = resetExam; // Set the button to reset and start a new exam
+
+        // Clear persistent state after completion
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      /**
+       * Clears state and starts a new exam.
+       */
+      function resetExam() {
+        localStorage.removeItem(STORAGE_KEY);
+        state.isExamActive = false;
+        state.currentQuestionIndex = 0;
+        state.score = 0;
+        state.timer = 5400; // 90 minutes
+        clearInterval(state.timerInterval);
+        startExamSession();
+      }
+
+      /**
+       * Initialize or resume the exam session.
+       */
+      function startExamSession() {
+        const resumed = loadState();
+
+        if (
+          resumed &&
+          state.currentQuestionIndex < state.totalQuestions &&
+          state.timer > 0
+        ) {
+          // Resume logic
+          elements.questionDisplay.classList.remove("hidden");
+          elements.initialScreen.classList.add("hidden");
+          document.getElementById("start-button").textContent = "Resume Exam"; // UI hint
+
+          // Show question and start timer from saved state
+          renderQuestion();
+          startTimer();
+          console.log(
+            `Resuming exam at question ${
+              state.currentQuestionIndex + 1
+            } with ${formatTime(state.timer)} remaining.`
+          );
+        } else {
+          // Start new exam logic
+          elements.questionDisplay.classList.remove("hidden");
+          elements.initialScreen.classList.add("hidden");
+
+          // Note: state.totalQuestions is dynamically set by the ALL_QUESTIONS array length (150)
+          state.questionOrder = shuffleArray(
+            Array.from({ length: state.totalQuestions }, (_, i) => i)
+          );
+          state.currentQuestionIndex = 0;
+          state.score = 0;
+          state.timer = 5400; // 90 minutes
+          state.isExamActive = true;
+
+          renderQuestion();
+          startTimer();
+          saveState();
+          console.log("Starting a new exam session.");
+        }
+      }
+
+      // --- 6. Initialization ---
+
+      window.onload = function () {
+        // Check if there's an ongoing exam to resume
+        const savedState = localStorage.getItem(STORAGE_KEY);
+        if (savedState) {
+          const loadedState = JSON.parse(savedState);
+          // Ensure we check against the new totalQuestions length (150)
+          if (
+            loadedState.isExamActive &&
+            loadedState.timer > 0 &&
+            loadedState.currentQuestionIndex < state.totalQuestions
+          ) {
+            // Update initial screen message for resume
+            elements.resultMessage.innerHTML = `
+                        <p class="text-gray-500 mb-4">A previous session was found. Do you want to continue?</p>
+                        <p class="text-xl font-semibold text-indigo-600">Progress: Question ${
+                          loadedState.currentQuestionIndex + 1
+                        }/${state.totalQuestions} | Score: ${
+              loadedState.score
+            }</p>
+                    `;
+            document.getElementById("start-button").textContent = "Resume Exam";
+          }
+        } else {
+          // Default start message
+          elements.resultMessage.textContent =
+            "Press Start to begin your simulated promotion exam.";
+        }
+      };
+    </script>
+  </body>
+</html>
